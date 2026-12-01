@@ -37,13 +37,13 @@ export function uniqueOutputName(original, used) {
   return candidate
 }
 
-export function downloadBlob(blob, name, url = URL.createObjectURL(blob)) {
+export function downloadBlob(blob, name) {
+  const url = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
   anchor.href = url
   anchor.download = name
   document.body.append(anchor)
   anchor.click()
   anchor.remove()
-  if (!blob) return
   setTimeout(() => URL.revokeObjectURL(url), 30_000)
 }

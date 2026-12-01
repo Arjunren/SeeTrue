@@ -51,7 +51,7 @@ test('processes a multi-file batch and exports full-size transparent PNGs', asyn
   await slider.press('ArrowRight')
   await expect(slider).toHaveValue('51')
   const single = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Download PNG for Studio.jpg', exact: true }).click()
+  await page.getByRole('link', { name: 'Download PNG for Studio.jpg', exact: true }).click()
   const pngDownload = await single
   expect(pngDownload.suggestedFilename()).toBe('Studio-no-background.png')
   checkPng(await readFile(await pngDownload.path()))
@@ -99,7 +99,7 @@ test('validates file type and size, accepts a dropped PNG, and processes it indi
   await dropTarget.dispatchEvent('drop', { dataTransfer: image })
   await expect(page.getByText('Ready', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Process image' }).click()
-  await expect(page.getByRole('button', { name: 'Download PNG for dropped.png' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Download PNG for dropped.png' })).toBeVisible()
   await expect(page.getByText('1000 × 750 px')).toBeVisible()
 })
 
@@ -118,7 +118,7 @@ test.describe('mobile viewport', () => {
     await page.reload()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
     await page.getByRole('button', { name: 'Try a sample' }).click()
-    await expect(page.getByRole('button', { name: 'Download PNG for studio-headphones.jpg' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Download PNG for studio-headphones.jpg' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Download all as ZIP' })).toBeEnabled()
   })
 })

@@ -1,5 +1,5 @@
 import { Archive, Check, CircleAlert, Clock3, Download, Images, LoaderCircle, Sparkles, X } from 'lucide-react'
-import { downloadBlob, formatSize, outputName } from '../lib/files'
+import { formatSize, outputName } from '../lib/files'
 import { Comparison } from './Comparison'
 
 const statuses = {
@@ -11,7 +11,7 @@ const statuses = {
 }
 
 function GalleryCard({ item, selected, onSelect, onQueue, onRemove }) {
-  const { file, status, thumbnailUrl, sourceUrl, width, height, progress, stage, error } = item
+  const { file, status, outputUrl, thumbnailUrl, sourceUrl, width, height, progress, stage, error } = item
   const { title, Icon } = statuses[status]
   return (
     <article className={`image-card${selected ? ' selected' : ''}`}>
@@ -33,9 +33,9 @@ function GalleryCard({ item, selected, onSelect, onQueue, onRemove }) {
         {error && <p className="card-error" role="alert">{error}</p>}
         <div className="card-actions">
           {status === 'done' && (
-            <button className="button secondary small" type="button" onClick={() => downloadBlob(null, outputName(file.name), outputUrl)} aria-label={`Download PNG for ${file.name}`}>
+            <a className="button secondary small" href={outputUrl} download={outputName(file.name)} aria-label={`Download PNG for ${file.name}`}>
               <Download size={15} aria-hidden="true" /> Download PNG
-            </button>
+            </a>
           )}
           {(status === 'ready' || status === 'error') && (
             <button className="button secondary small" type="button" onClick={onQueue}>
