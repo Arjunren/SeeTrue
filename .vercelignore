@@ -1,0 +1,9 @@
+/.env*
+/.git/
+/.vercel/
+/dist/
+/node_modules/
+/playwright-report/
+/public/models/
+/test-results/
+*.log
