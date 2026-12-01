@@ -1,0 +1,124 @@
+import { readFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
+import { devices, expect, test } from '@playwright/test'
+import JSZip from 'jszip'
+import { PNG } from 'pngjs'
+
+const photo = fileURLToPath(new URL('../public/demo-headphones.jpg', import.meta.url))
+const cutout = new URL('../public/demo-cutout.webp', import.meta.url)
+
+function checkPng(buffer) {
+  const png = PNG.sync.read(buffer)
+  expect([png.width, png.height]).toEqual([1000, 750])
+  const alpha = png.data.filter((_, index) => index % 4 === 3)
+  expect(alpha.includes(0)).toBeTruthy()
+  expect(alpha.includes(255)).toBeTruthy()
+}
+
+test('processes a multi-file batch and exports full-size transparent PNGs', async ({ page }) => {
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text())
+  })
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Remove Image Backgrounds in Seconds.' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/Arjunren')
+  const zipButton = page.getByRole('button', { name: 'Download all as ZIP' })
+  await expect(zipButton).toBeDisabled()
+  await page.getByRole('checkbox', { name: 'Auto-process uploads' }).uncheck()
+
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Choose images' }).click()
+  const files = await chooser
+  expect(files.isMultiple()).toBe(true)
+  await files.setFiles([
+    { name: 'Studio.jpg', mimeType: 'image/jpeg', buffer: await readFile(photo) },
+    { name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') },
+    { name: 'studio.webp', mimeType: 'image/webp', buffer: await readFile(cutout) },
+    { name: 'remove-me.jpg', mimeType: 'image/jpeg', buffer: await readFile(photo) },
+  ])
+  await expect(page.getByText('Ready', { exact: true })).toHaveCount(4)
+  await page.getByRole('button', { name: 'Remove remove-me.jpg' }).click()
+  const process = page.getByRole('button', { name: 'Process all' })
+  await process.click()
+  await expect(page.getByRole('progressbar', { name: 'Processing Studio.jpg' })).toBeVisible()
+  await expect(page.getByText('This file is not a valid PNG, JPG or WebP image.')).toBeVisible()
+  await expect(page.getByText('Complete', { exact: true })).toHaveCount(2)
+  await expect(page.getByText('3 images')).toBeVisible()
+
+  const slider = page.getByRole('complementary').getByRole('slider')
+  await slider.press('ArrowRight')
+  await expect(slider).toHaveValue('51')
+  const single = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download PNG for Studio.jpg', exact: true }).click()
+  const pngDownload = await single
+  expect(pngDownload.suggestedFilename()).toBe('Studio-no-background.png')
+  checkPng(await readFile(await pngDownload.path()))
+
+  const bulk = page.waitForEvent('download')
+  await zipButton.click()
+  const zipDownload = await bulk
+  expect(zipDownload.suggestedFilename()).toBe('unframe-cutouts.zip')
+  const archive = await JSZip.loadAsync(await readFile(await zipDownload.path()), { checkCRC32: true })
+  expect(Object.keys(archive.files)).toEqual(['Studio-no-background.png', 'studio-no-background-2.png'])
+  for (const file of Object.values(archive.files)) checkPng(await file.async('nodebuffer'))
+  expect(errors).toEqual([])
+})
+
+test('validates file type and size, accepts a dropped PNG, and processes it individually', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('checkbox', { name: 'Auto-process uploads' }).uncheck()
+  const dropTarget = page.getByText('Drop images here', { exact: true })
+  const invalidType = await page.evaluateHandle(() => {
+    const payload = new DataTransfer()
+    payload.items.add(new File(['text'], 'notes.txt', { type: 'text/plain' }))
+    return payload
+  })
+  await dropTarget.dispatchEvent('drop', { dataTransfer: invalidType })
+  await expect(page.getByRole('alert')).toContainText('Choose a PNG, JPG or WebP image.')
+
+  const oversized = await page.evaluateHandle(() => {
+    const payload = new DataTransfer()
+    payload.items.add(new File([new Uint8Array(25 * 1024 ** 2 + 1)], 'huge.png', { type: 'image/png' }))
+    return payload
+  })
+  await dropTarget.dispatchEvent('drop', { dataTransfer: oversized })
+  await expect(page.getByRole('alert')).toContainText('Images must be 25 MB or smaller.')
+
+  const image = await page.evaluateHandle(async () => {
+    const blob = await (await fetch('/demo-headphones.jpg')).blob()
+    const bitmap = await createImageBitmap(blob)
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+    canvas.getContext('2d').drawImage(bitmap, 0, 0)
+    bitmap.close()
+    const payload = new DataTransfer()
+    payload.items.add(new File([await canvas.convertToBlob()], 'dropped.png', { type: 'image/png' }))
+    return payload
+  })
+  await dropTarget.dispatchEvent('drop', { dataTransfer: image })
+  await expect(page.getByText('Ready', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Process image' }).click()
+  await expect(page.getByRole('button', { name: 'Download PNG for dropped.png' })).toBeVisible()
+  await expect(page.getByText('1000 × 750 px')).toBeVisible()
+})
+
+test.describe('mobile viewport', () => {
+  const { defaultBrowserType, ...mobile } = devices['Pixel 7']
+  test.use({ ...mobile, colorScheme: 'light' })
+
+  test('fits the screen, persists theme, and auto-processes the sample', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByRole('button', { name: 'Choose images' })).toBeVisible()
+    await expect(page.locator('.sample-frame img')).toHaveCount(2)
+    const imagesLoaded = await page.locator('.sample-frame img').evaluateAll((images) => images.every((image) => image.complete && image.naturalWidth > 0))
+    expect(imagesLoaded).toBe(true)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width)
+    await page.getByRole('button', { name: 'Switch to dark mode' }).click()
+    await page.reload()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    await page.getByRole('button', { name: 'Try a sample' }).click()
+    await expect(page.getByRole('button', { name: 'Download PNG for studio-headphones.jpg' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Download all as ZIP' })).toBeEnabled()
+  })
+})

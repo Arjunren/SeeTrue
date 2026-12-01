@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.vercel/
+.env*
+!.env.example
+public/models/
+playwright-report/
+test-results/
+*.log
+.DS_Store
+Thumbs.db

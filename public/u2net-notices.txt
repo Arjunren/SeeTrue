@@ -1,0 +1,13 @@
+U²-Net-small (u2netp) foreground segmentation model
+
+U²-Net: Going Deeper with Nested U-Structure for Salient Object Detection
+Xuebin Qin, Zichen Zhang, Chenyang Huang, Masood Dehghan, Osmar R. Zaïane,
+and Martin Jägersand. Pattern Recognition 106 (2020), 107404.
+https://doi.org/10.1016/j.patcog.2020.107404
+
+The upstream U²-Net project (https://github.com/xuebinqin/U-2-Net) is licensed
+under the Apache License 2.0. See u2net-license.txt.
+
+This app uses the unchanged u2netp ONNX asset distributed by rembg
+(https://github.com/danielgatis/rembg/releases/tag/v0.0.0). See rembg-license.txt
+for the upstream rembg project license.

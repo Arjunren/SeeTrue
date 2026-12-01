@@ -1,0 +1,32 @@
+{
+  "name": "background-remover",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Unframe, a browser-based AI background remover for individual images and batches.",
+  "scripts": {
+    "dev": "node scripts/prepare-model.mjs && vite",
+    "build": "node scripts/prepare-model.mjs && vite build",
+    "preview": "vite preview",
+    "test": "playwright test"
+  },
+  "author": "Arjunren Von",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": "24.x" },
+  "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
+    "jszip": "^3.10.2",
+    "lucide-react": "^1.85.0",
+    "onnxruntime-web": "^1.31.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-react": "^6.3.0",
+    "pngjs": "^7.0.0",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.0"
+  }
+}
