@@ -7,44 +7,63 @@ const PIXELS = SIDE * SIDE
 const MEAN = [0.485, 0.456, 0.406]
 const DEVIATION = [0.229, 0.224, 0.225]
 const MODEL = `${import.meta.env.BASE_URL}models/u2netp-309c8469.onnx`
+const MODEL_BYTES = 4_574_861
 
 // One worker keeps inference off the UI thread and avoids cross-origin isolation requirements.
 env.wasm.numThreads = 1
-env.wasm.wasmPaths = { wasm: new URL(wasmUrl, self.location.origin).href }
 let session
+
+async function fetchAsset(url, signal) {
+  const response = await fetch(url, { signal })
+  if (!response.ok) throw new Error(`HTTP ${response.status}`)
+  return response
+}
+
+async function downloadModel(progress, signal) {
+  const response = await fetchAsset(MODEL, signal)
+  const reader = response.body?.getReader()
+  if (!reader) return new Uint8Array(await response.arrayBuffer())
+
+  const bytes = new Uint8Array(MODEL_BYTES)
+  let loaded = 0
+  let previous = 10
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    bytes.set(value, loaded)
+    loaded += value.length
+    const percent = Math.floor(10 + 33 * loaded / MODEL_BYTES)
+    if (percent > previous) progress(percent, 'Downloading AI model')
+    previous = percent
+  }
+  if (loaded !== MODEL_BYTES) throw new Error('Incomplete model download')
+  progress(44, 'Preparing AI engine')
+  return bytes
+}
 
 async function getSession(progress) {
   if (session) return session
   progress(10, 'Downloading AI model')
-  const response = await fetch(MODEL, { signal: AbortSignal.timeout(60_000) })
-  if (!response.ok) throw new Error('The AI model could not load. Check your connection and retry.')
-  const size = Number(response.headers.get('Content-Length'))
-  const reader = size ? response.body?.getReader() : null
-  let bytes
-  if (!reader || !size) {
-    bytes = new Uint8Array(await response.arrayBuffer())
-  } else {
-    const chunks = []
-    let loaded = 0
-    let previous = 10
-    while (true) {
-      const { done, value } = await reader.read()
-      if (done) break
-      chunks.push(value)
-      loaded += value.length
-      const percent = Math.min(44, Math.floor(10 + 34 * loaded / size))
-      if (percent > previous) progress(percent, 'Downloading AI model')
-      previous = percent
-    }
-    bytes = new Uint8Array(loaded)
-    let offset = 0
-    for (const chunk of chunks) {
-      bytes.set(chunk, offset)
-      offset += chunk.length
-    }
+  const controller = new AbortController()
+  const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(90_000)])
+  let model
+  try {
+    const [bytes, wasm] = await Promise.all([
+      downloadModel(progress, signal),
+      fetchAsset(wasmUrl, signal).then((response) => response.arrayBuffer()),
+    ])
+    model = bytes
+    env.wasm.wasmBinary = wasm
+  } catch {
+    controller.abort()
+    throw new Error('The AI model or engine could not load. Check your connection and retry.')
   }
   progress(46, 'Starting AI model')
-  session = await InferenceSession.create(bytes, { executionProviders: ['wasm'] })
+  try {
+    session = await InferenceSession.create(model, { executionProviders: ['wasm'] })
+  } finally {
+    env.wasm.wasmBinary = undefined
+  }
   return session
 }
 

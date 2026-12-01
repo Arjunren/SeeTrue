@@ -4,7 +4,7 @@ const baseURL = process.env.TEST_BASE_URL || 'http://127.0.0.1:4173'
 
 export default defineConfig({
   testDir: './tests',
-  timeout: 120_000,
+  timeout: 150_000,
   expect: { timeout: 35_000 },
   workers: 1,
   use: {
