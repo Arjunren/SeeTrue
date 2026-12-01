@@ -1,8 +1,8 @@
-# Unframe
+# SEE-TRUE
 
-Unframe removes image backgrounds in the browser with U²-Net and ONNX Runtime Web. It accepts PNG, JPG, JPEG and WebP, provides a draggable before-and-after preview, and exports the cutouts as transparent PNGs or a single ZIP.
+SEE-TRUE removes image backgrounds in the browser with U²-Net and ONNX Runtime Web. It accepts PNG, JPG, JPEG and WebP, previews the finished cutout, and exports transparent PNGs or a single ZIP.
 
-[Open Unframe](https://background-remover-livid-nine.vercel.app)
+[Open SEE-TRUE](https://see-true.vercel.app)
 
 ## Run locally
 
@@ -21,7 +21,7 @@ Open the local URL printed by Vite. The first build or dev startup downloads the
 
 1. Drop images into the upload area, choose them with the file picker, or run the sample.
 2. With auto-processing enabled, images start as soon as they join the queue. Turn it off to start an individual image or use **Process all**. Retry or remove a failed image independently.
-3. Select a thumbnail and drag the comparison slider to inspect the original and the result. The slider also works with the keyboard.
+3. Select a thumbnail to see the full cutout. Choose **Compare with original** to open the draggable comparison slider. The slider also works with the keyboard.
 4. Download a transparent PNG for one image or use **Download all as ZIP** to bundle the completed results. The archive holds the successful outputs present when the download starts and gives same-name files distinct names.
 
 ## Configuration and limits

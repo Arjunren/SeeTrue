@@ -1,4 +1,4 @@
-import { Archive, Check, CircleAlert, Clock3, Download, Images, LoaderCircle, Sparkles, X } from 'lucide-react'
+import { Archive, Check, CircleAlert, Clock3, Download, Images, LoaderCircle, X } from 'lucide-react'
 import { formatSize, outputName } from '../lib/files'
 import { Comparison } from './Comparison'
 
@@ -39,7 +39,7 @@ function GalleryCard({ item, selected, onSelect, onQueue, onRemove }) {
           )}
           {(status === 'ready' || status === 'error') && (
             <button className="button secondary small" type="button" onClick={onQueue}>
-              <Sparkles size={15} aria-hidden="true" /> {status === 'error' ? 'Retry' : 'Process image'}
+              {status === 'error' ? 'Retry' : 'Process image'}
             </button>
           )}
           <button type="button" className="icon-button remove-button" onClick={onRemove} aria-label={`Remove ${file.name}`}>
@@ -67,7 +67,7 @@ export function Workspace({ workspace, selected, onSelect, autoProcess, onAutoPr
         </div>
         <div className="workspace-actions">
           <button className="button secondary" type="button" disabled={!processable} onClick={() => queue()}>
-            <Sparkles size={17} aria-hidden="true" /> Process all
+            Process all
           </button>
           <button className="button primary" type="button" disabled={!complete || archiveProgress !== null} onClick={downloadZip}>
             {archiveProgress === null ? <Archive size={17} aria-hidden="true" /> : <LoaderCircle className="spin" size={17} aria-hidden="true" />}

@@ -1,8 +1,8 @@
 {
-  "name": "background-remover",
+  "name": "see-true",
   "version": "1.0.0",
   "private": true,
-  "description": "Unframe, a browser-based AI background remover for individual images and batches.",
+  "description": "SEE-TRUE, a browser-based background remover for individual images and batches.",
   "scripts": {
     "dev": "node scripts/prepare-model.mjs && vite",
     "build": "node scripts/prepare-model.mjs && vite build",

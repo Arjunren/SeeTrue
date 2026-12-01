@@ -14,7 +14,7 @@ const FEATURES = [
 ]
 
 function Brand() {
-  return <a className="brand" href="#top" aria-label="Unframe home"><img src="/mark.svg" alt="" width={38} height={38} /> Unframe<span>.</span></a>
+  return <a className="brand" href="#top" aria-label="SEE-TRUE home"><img src="/mark.svg" alt="" width={38} height={38} /> SEE-TRUE</a>
 }
 
 function initialTheme() {
@@ -103,7 +103,7 @@ export default function App() {
         <Workspace workspace={workspace} selected={selected} onSelect={setSelected} autoProcess={autoProcess} onAutoProcess={setAutoProcess} />
 
         <section id="features" className="features" aria-labelledby="features-title">
-          <h2 id="features-title">What Unframe can do</h2>
+          <h2 id="features-title">What SEE-TRUE can do</h2>
           <div className="feature-grid">
             {FEATURES.map(({ Icon, title, description }) => (
               <article key={title} className="feature-card">

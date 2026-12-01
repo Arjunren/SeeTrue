@@ -145,7 +145,7 @@ export function useWorkspace() {
         { type: 'blob', compression: 'STORE', streamFiles: true },
         ({ percent }) => setArchiveProgress(Math.floor(percent)),
       )
-      downloadBlob(archive, 'unframe-cutouts.zip')
+      downloadBlob(archive, 'see-true-cutouts.zip')
     } catch {
       setNotice('The ZIP could not be created. Try a smaller batch or download the PNGs individually.')
     } finally {
