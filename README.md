@@ -21,14 +21,14 @@ Open the local URL printed by Vite. The first build or dev startup downloads the
 
 1. Drop images into the upload area, choose them with the file picker, or run the sample.
 2. With auto-processing enabled, images start as soon as they join the queue. Turn it off to start an individual image or use **Process all**. Retry or remove a failed image independently.
-3. Select a thumbnail to see the full cutout. Choose **Compare with original** to open the draggable comparison slider. The slider also works with the keyboard.
+3. Select a thumbnail and drag the slider to compare the original and cutout. Choose **Show cutout** to see the finished image by itself. The slider also works with the keyboard.
 4. Download a transparent PNG for one image or use **Download all as ZIP** to bundle the completed results. The archive holds the successful outputs present when the download starts and gives same-name files distinct names.
 
 ## Configuration and limits
 
 - **Environment variables:** No environment variables or API keys are required. Leave the Vercel environment-variable settings empty. Image files are decoded and processed locally in a Web Worker. Browsers request the model and runtime as static files from the same deployment.
 - **Input limits:** Up to 16 images per queue, 25 MiB per file, 24 megapixels per image, and 8192 pixels per side. Use a current browser with WebAssembly SIMD and worker `OffscreenCanvas`. Available browser memory affects large uploads and ZIP creation. PNG exports contain a single still frame.
-- **Image resolution:** The neural network estimates a foreground mask from a smaller working copy. The worker applies that mask to the original decoded pixels at their full dimensions and writes a lossless, transparent PNG. Inputs with EXIF rotation keep their displayed orientation. The model is trained to find the most salient subject and may miss fine edges or low-contrast subjects.
+- **Image resolution:** The neural network estimates a foreground mask from a smaller working copy. The worker uses nearby foreground and background colors to refine the edges and reduce color spill before writing a full-size transparent PNG. Inputs with EXIF rotation keep their displayed orientation. The model is trained to find the most salient subject and may miss fine edges or low-contrast subjects.
 - **Progress:** Loading the model reports download progress when the server provides a content length. Inference and PNG encoding report their current stage. Processing is sequential to keep CPU and memory use manageable.
 
 ## Build and test

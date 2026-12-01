@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { devices, expect, test } from '@playwright/test'
 import JSZip from 'jszip'
 import { PNG } from 'pngjs'
+import { cleanEdge } from '../src/lib/edgeMatte.js'
 
 const photo = fileURLToPath(new URL('../public/demo-headphones.jpg', import.meta.url))
 const cutout = new URL('../public/demo-cutout.webp', import.meta.url)
@@ -15,6 +16,20 @@ function checkPng(buffer) {
   expect(alpha.includes(0)).toBeTruthy()
   expect(alpha.includes(255)).toBeTruthy()
 }
+
+test('cleans blue spill from a partially covered edge while preserving a blue foreground', () => {
+  const hair = [112, 63, 47]
+  const sky = [132, 192, 222]
+  const edge = new Uint8ClampedArray(hair.map((channel, index) => 0.4 * channel + 0.6 * sky[index]))
+  expect(cleanEdge(edge, 0, hair, sky, 0, 0.85, 1)).toBeCloseTo(0.4, 1)
+  expect(Math.max(...edge.map((channel, index) => Math.abs(channel - hair[index])))).toBeLessThanOrEqual(1)
+  expect(cleanEdge(new Uint8ClampedArray(sky), 0, hair, sky, 0, 0.8, 1)).toBe(0)
+
+  const shirt = [26, 46, 96]
+  const solidShirt = new Uint8ClampedArray(shirt)
+  expect(cleanEdge(solidShirt, 0, shirt, sky, 0, 1, 1)).toBe(1)
+  expect([...solidShirt]).toEqual(shirt)
+})
 
 test('processes a multi-file batch and exports full-size transparent PNGs', async ({ page }) => {
   const errors = []
@@ -53,14 +68,19 @@ test('processes a multi-file batch and exports full-size transparent PNGs', asyn
   const preview = page.getByRole('complementary')
   const cutoutImage = preview.getByRole('img', { name: 'Background removed from Studio.jpg' })
   const slider = preview.getByRole('slider')
-  await expect(cutoutImage).toHaveCSS('clip-path', 'none')
-  await expect(preview.getByRole('img', { name: 'Original Studio.jpg' })).toHaveCount(0)
-  await expect(slider).toHaveCount(0)
-  await preview.getByRole('button', { name: 'Compare with original' }).click()
+  await expect(preview.getByRole('img', { name: 'Original Studio.jpg' })).toBeVisible()
+  await expect(slider).toHaveValue('50')
   await slider.press('ArrowRight')
   await expect(slider).toHaveValue('51')
+  await slider.press('Home')
+  await expect(slider).toHaveValue('0')
+  await slider.press('End')
+  await expect(slider).toHaveValue('100')
   await preview.getByRole('button', { name: 'Show cutout' }).click()
   await expect(slider).toHaveCount(0)
+  await expect(cutoutImage).toHaveCSS('clip-path', 'none')
+  await preview.getByRole('button', { name: 'Compare with original' }).click()
+  await expect(slider).toHaveValue('100')
   const single = page.waitForEvent('download')
   await page.getByRole('link', { name: 'Download PNG for Studio.jpg', exact: true }).click()
   const pngDownload = await single

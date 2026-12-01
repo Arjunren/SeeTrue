@@ -2,7 +2,7 @@ import { ArrowLeftRight, MoveHorizontal } from 'lucide-react'
 import { useState } from 'react'
 
 export function Comparison({ before, after, name, sample = false, width, height }) {
-  const [comparing, setComparing] = useState(sample)
+  const [comparing, setComparing] = useState(true)
   const [position, setPosition] = useState(50)
 
   return (

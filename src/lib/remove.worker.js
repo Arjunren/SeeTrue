@@ -1,5 +1,6 @@
 import { env, InferenceSession, Tensor } from 'onnxruntime-web/wasm'
 import wasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url'
+import { applyRefinedMatte } from './edgeMatte'
 import { MAX_PIXELS, MAX_SIDE } from './files'
 
 const SIDE = 320
@@ -139,15 +140,13 @@ async function cutout(file, progress) {
       tensor.dispose()
     }
 
-    progress(82, 'Applying transparency')
+    progress(82, 'Cleaning up edges')
     context.putImageData(mask, 0, 0)
     const output = new OffscreenCanvas(width, height)
-    const outputContext = output.getContext('2d')
+    const outputContext = output.getContext('2d', { willReadFrequently: true })
     outputContext.drawImage(bitmap, 0, 0)
     bitmap.close()
-    outputContext.globalCompositeOperation = 'destination-in'
-    outputContext.imageSmoothingQuality = 'high'
-    outputContext.drawImage(canvas, 0, 0, width, height)
+    applyRefinedMatte(outputContext, canvas)
 
     progress(94, 'Encoding PNG')
     const blob = await output.convertToBlob({ type: 'image/png' })
